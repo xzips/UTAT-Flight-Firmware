@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gigafloss EGSE Controller</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.30/dist/uPlot.min.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot" id="link-dot" title="link"></span>
+      <h1>Gigafloss EGSE Controller</h1>
+      <span class="fleet" id="fleet-strip"></span>
+    </div>
+    <div class="header-meta">
+      <div class="port-picker">
+        <select id="port-select" title="serial port">
+          <option value="">refresh...</option>
+        </select>
+        <button id="port-refresh" class="ghost" title="re-enumerate ports">refresh</button>
+        <button id="port-connect" class="primary">Connect</button>
+      </div>
+      <div class="link-meta">
+        <span id="link-port">port: -</span>
+        <span id="link-counters">rx 0 / tx 0 / dropped 0</span>
+      </div>
+      <div class="log-meta">
+        <div class="log-mode" id="log-mode" title="log verbosity">
+          <button data-mode="data" class="seg active">Data</button>
+          <button data-mode="verbose" class="seg">Verbose</button>
+        </div>
+        <span id="log-size">0 B</span>
+        <button id="rotate-log" class="ghost">new log file</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ACTUATORS -->
+    <section id="actuators" class="panel">
+      <div class="panel-head">
+        <h2>Actuators</h2>
+        <div class="panel-tools">
+          <label class="lock"><input type="checkbox" id="lock-config"> Lock config</label>
+          <label class="lock"><input type="checkbox" id="lock-actuators"> Lock actuators</label>
+          <button id="failsafe-btn" class="danger">FAILSAFE all</button>
+        </div>
+      </div>
+      <div id="actuator-controls" class="actuator-controls">
+        <div class="empty">Connect an EPB to see its actuator channels here.</div>
+      </div>
+    </section>
+
+    <!-- IMC -->
+    <section id="imc" class="panel">
+      <div class="panel-head"><h2>IMC - igniter / motor controller</h2></div>
+      <div id="imc-panel" class="imc-panel">
+        <div class="empty">No EPB online to bind the IMC to.</div>
+      </div>
+    </section>
+
+    <!-- SENSORS -->
+    <section id="sensors" class="panel">
+      <div class="panel-head"><h2>Sensors</h2></div>
+      <div id="sensor-boards" class="sensor-boards">
+        <div class="empty">Waiting for ADC data from an EPB...</div>
+      </div>
+    </section>
+
+    <!-- EPB BUS CURRENT -->
+    <section id="epb-power" class="panel">
+      <div class="panel-head"><h2>EPB bus current</h2></div>
+      <div id="epb-power-cards" class="sensor-boards">
+        <div class="empty">Waiting for EPB bus current / voltage (RT_MSG_BOARD_STATUS)...</div>
+      </div>
+    </section>
+
+    <!-- FMC ONBOARD SENSORS -->
+    <section id="fmc-sensors" class="panel">
+      <div class="panel-head"><h2>FMC onboard sensors</h2></div>
+      <div id="fmc-health" class="fmc-health">
+        <div class="empty">Waiting for FMC sensor-health beacon...</div>
+      </div>
+      <div id="fmc-gps" class="gps-readout">
+        <div class="gps-head">GPS</div>
+        <div class="gps-grid">
+          <div class="gps-cell"><span>fix</span><b data-r="fix">-</b></div>
+          <div class="gps-cell"><span>sats</span><b data-r="sats">-</b></div>
+          <div class="gps-cell"><span>lat</span><b data-r="lat">-</b></div>
+          <div class="gps-cell"><span>lon</span><b data-r="lon">-</b></div>
+          <div class="gps-cell"><span>alt</span><b data-r="alt">-</b></div>
+          <div class="gps-cell"><span>HDOP</span><b data-r="hdop">-</b></div>
+          <div class="gps-cell"><span>speed</span><b data-r="speed">-</b></div>
+        </div>
+      </div>
+      <div id="fmc-charts" class="sensor-boards">
+        <div class="empty">Waiting for FMC sensor data (accel / gyro / mag / baro)...</div>
+      </div>
+
+      <!-- board temps / SD logger / RFD900x radio status -->
+      <div id="fmc-aux" class="fmc-aux">
+        <div class="aux-grp"><div class="aux-h">board temps</div>
+          <div class="aux-cell"><span>near H7</span><b data-r="t_h7">-</b></div>
+          <div class="aux-cell"><span>power stage</span><b data-r="t_pwr">-</b></div></div>
+        <div class="aux-grp"><div class="aux-h">SD card log</div>
+          <div class="aux-cell"><span>state</span><b data-r="sd_state">-</b></div>
+          <div class="aux-cell"><span>free</span><b data-r="sd_free">-</b></div>
+          <div class="aux-cell"><span>written</span><b data-r="sd_written">-</b></div></div>
+        <div class="aux-grp"><div class="aux-h">RFD900x radio</div>
+          <div class="aux-cell"><span>power</span><b data-r="rfd_pwr">-</b></div>
+          <div class="aux-cell"><span>mirror</span><b data-r="rfd_en">-</b></div>
+          <div class="aux-cell"><span>sent</span><b data-r="rfd_tx">-</b></div></div>
+      </div>
+
+      <!-- buzzer melody: upload an audio clip; the server compresses it to a
+           note list and streams it to the FMC to play. -->
+      <div id="fmc-buzzer" class="fmc-buzzer">
+        <div class="aux-h">buzzer melody</div>
+        <input type="file" id="audio-file" accept="audio/*,.mp3,.wav">
+        <button id="audio-upload" class="primary">Upload &amp; play</button>
+        <button id="buzzer-test" class="ghost">Test chime</button>
+        <button id="buzzer-stop" class="ghost">Stop</button>
+        <span id="buzzer-status" class="aux-note"></span>
+      </div>
+    </section>
+
+    <!-- PMB (power management board) -->
+    <section id="pmb" class="panel">
+      <div class="panel-head"><h2>PMB - power management</h2></div>
+      <div id="pmb-flags" class="fmc-health">
+        <div class="empty">Waiting for PMB telemetry...</div>
+      </div>
+      <div id="pmb-readout" class="pmb-readout">
+        <div class="pmb-grp"><div class="pmb-grp-h">8V4 rail</div>
+          <div class="pmb-cell"><span>volts</span><b data-r="v_8v4">-</b></div>
+          <div class="pmb-cell"><span>amps</span><b data-r="i_8v4">-</b></div>
+          <div class="pmb-cell"><span>watts</span><b data-r="p_8v4">-</b></div></div>
+        <div class="pmb-grp"><div class="pmb-grp-h">24V0 rail</div>
+          <div class="pmb-cell"><span>volts</span><b data-r="v_24v0">-</b></div>
+          <div class="pmb-cell"><span>amps</span><b data-r="i_24v0">-</b></div>
+          <div class="pmb-cell"><span>watts</span><b data-r="p_24v0">-</b></div></div>
+        <div class="pmb-grp"><div class="pmb-grp-h">inputs</div>
+          <div class="pmb-cell"><span>VMAIN</span><b data-r="v_main">-</b></div>
+          <div class="pmb-cell"><span>VBATT</span><b data-r="v_batt">-</b></div>
+          <div class="pmb-cell"><span>VGSE</span><b data-r="v_gse">-</b></div></div>
+        <div class="pmb-grp"><div class="pmb-grp-h">temperatures</div>
+          <div class="pmb-cell"><span>ambient</span><b data-r="t_amb">-</b></div>
+          <div class="pmb-cell"><span>buck FETs</span><b data-r="t_buck">-</b></div>
+          <div class="pmb-cell"><span>boost FETs</span><b data-r="t_boost">-</b></div></div>
+      </div>
+
+      <!-- LTC4162 battery charger: telemetry + GUI enable (charging is OFF by default) -->
+      <div id="pmb-charger" class="pmb-charger">
+        <div class="aux-h">battery charger (LTC4162) - charging defaults OFF</div>
+        <div class="chg-grid">
+          <div class="aux-cell"><span>charger</span><b data-r="chg_present">-</b></div>
+          <div class="aux-cell"><span>charge I</span><b data-r="chg_i">-</b></div>
+          <div class="aux-cell"><span>VBAT</span><b data-r="chg_vbat">-</b></div>
+          <div class="aux-cell"><span>VGSE in</span><b data-r="chg_vin">-</b></div>
+          <div class="aux-cell"><span>state</span><b data-r="chg_state">-</b></div>
+          <div class="aux-cell"><span>cells</span><b data-r="chg_cells">-</b></div>
+        </div>
+        <div class="chg-ctl">
+          <button id="chg-toggle" class="chg-btn">Enable charging</button>
+          <label class="chg-field">current
+            <input type="number" id="chg-current-ma" min="111" max="3560" step="111" value="334"> mA</label>
+          <label class="chg-field">max
+            <input type="number" id="chg-vcell" min="3.80" max="4.20" step="0.05" value="4.20"> V/cell</label>
+          <button id="chg-apply" class="ghost">Apply</button>
+          <span id="chg-note" class="aux-note"></span>
+        </div>
+      </div>
+
+      <div id="pmb-charts" class="sensor-boards"></div>
+    </section>
+
+    <!-- DIAGNOSTICS -->
+    <section id="diagnostics" class="panel">
+      <div class="panel-head"><h2>Diagnostics &amp; clock sync</h2></div>
+      <div id="diag-content" class="diag-content">
+        <div class="empty">Streaming diagnostics appear once ADC data flows.</div>
+      </div>
+    </section>
+
+    <!-- RAW FRAME DEBUG (collapsed) -->
+    <details id="frames" class="panel">
+      <summary>Raw frame debug</summary>
+      <div id="frame-stream" class="frame-stream"></div>
+    </details>
+  </main>
+
+  <div id="toast-host" class="toast-host"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/uplot@1.6.30/dist/uPlot.iife.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

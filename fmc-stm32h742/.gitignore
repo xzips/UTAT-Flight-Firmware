@@ -1,0 +1,21 @@
+# Build artefacts
+build/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+
+# CubeMX-generated Makefile (we use CMake instead)
+firmware/Makefile
+firmware/.mxproject
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db

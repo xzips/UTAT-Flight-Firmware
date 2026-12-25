@@ -1,0 +1,29 @@
+# Per-board build dirs and CMake artifacts
+**/build/
+**/.cache/
+**/compile_commands.json
+
+# Compiler output / intermediate objects
+*.o
+*.obj
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+*.su
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# vendor reference firmware (do not commit)
+EPB_Flight_v1_1.zip
+EPB_Flight_v1_1/
